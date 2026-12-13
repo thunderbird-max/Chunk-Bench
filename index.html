@@ -25,8 +25,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./src/styles.css" />
-    <script type="module" src="./src/app.js"></script>
+    <link rel="stylesheet" href="./src/styles.css?v=1.1" />
   </head>
   <body>
     <div class="app-frame">
@@ -233,6 +232,38 @@
               <span class="engine-name">Heading-Aware</span>
             </button>
           </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label class="slider-label" for="chunk-size-slider-b">Chunk Size</label>
+              <span id="chunk-size-value-b" class="slider-readout">512 tok</span>
+            </div>
+            <input
+              id="chunk-size-slider-b"
+              class="range-slider"
+              type="range"
+              min="32"
+              max="2048"
+              step="16"
+              value="512"
+            />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label class="slider-label" for="chunk-overlap-slider-b">Chunk Overlap</label>
+              <span id="chunk-overlap-value-b" class="slider-readout">64 tok</span>
+            </div>
+            <input
+              id="chunk-overlap-slider-b"
+              class="range-slider"
+              type="range"
+              min="0"
+              max="512"
+              step="8"
+              value="64"
+            />
+          </div>
         </section>
 
         <section class="rail-section">
@@ -418,5 +449,6 @@
         </div>
       </div>
     </div>
+    <script type="module" src="./src/app.js?v=1.1"></script>
   </body>
 </html>

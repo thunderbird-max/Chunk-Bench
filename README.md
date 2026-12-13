@@ -1,33 +1,37 @@
 # chunk-bench
 
-A zero-build, client-side document chunking workbench for RAG pipelines. Inspect chunk boundaries, overlap regions, token/character telemetry, and side-by-side splitting strategies in the browser, then export standalone JavaScript, Python, or JSON.
+A zero-build, browser-based workbench for inspecting and comparing document chunking strategies for Retrieval-Augmented Generation (RAG).
 
-Live URL: https://chunk-bench.pages.dev
+Live app: https://chunk-bench.pages.dev
 
-## Features
+## What Is RAG Chunking?
 
-- **Single and Compare Modes**: Inspect a single splitting strategy or compare Strategy A vs. Strategy B side by side on the same document.
-- **Flexible Document Input**: Choose from built-in technical, legal, and research samples, paste raw text, or drag-and-drop local `.txt`, `.md`, and `.pdf` files (up to 10 MB).
-- **Tokens or Chars Budget**: Switch between estimated tokens (4 chars/token heuristic) and raw characters with automatic overlap clamping (`overlap < chunkSize`).
-- **Overlap Visualization**: Displays exact character offsets (`start..end`) and an `OVERLAP` strip on every chunk sharing a prefix with its predecessor.
-- **4-Metric Telemetry Strip**: Live readouts for total chunks, average size, min/max bounds, and overlap overhead percentage.
-- **Code & Data Export**: Export zero-dependency JS/TS, Python, or `chunks.json` matching your active configuration.
-- **Light and Dark Themes**: Persisted in `localStorage` with system preference detection.
+When an AI application searches your documents (a pattern called RAG), it cannot feed an entire book or PDF into a prompt at once. Instead, it splits each document into smaller pieces called **chunks**, embeds them into a vector database, and retrieves only the most relevant pieces at query time.
 
-## Splitting Engines
+## Why Boundaries and Overlap Matter
 
-1. **Fixed-Size**: Slices text into uniform windows with sliding overlap.
-2. **Recursive**: Splits along a prioritized separator hierarchy (`\n\n`, `\n`, `. `, ` `) before falling back to character boundaries.
-3. **Sentence**: Segments at sentence boundaries (`.`, `!`, `?`, newlines) and packs complete sentences up to the target budget.
-4. **Heading-Aware**: Tracks Markdown `#`, `##`, and `###` heading hierarchy and prepends active section breadcrumbs to child chunks.
+- **Chunk Boundaries**: Cutting text blindly mid-sentence or mid-heading breaks context. Good boundaries keep related sentences, paragraphs, or Markdown sections together so search results stay coherent.
+- **Chunk Overlap**: Repeating a small window of text from the end of one chunk at the start of the next prevents important ideas or clauses from getting lost when they straddle a split point.
 
-## Client-Side Privacy
+## The 4 Splitting Engines
 
-All text segmentation, telemetry computation, and file parsing run 100% locally in your browser with zero server uploads. When a `.pdf` file is opened, `pdfjs-dist` (`4.10.38`) is dynamically imported on demand from jsDelivr CDN and executed locally in the browser.
+1. **Fixed-Size**: Slices text into uniform windows with a sliding overlap. Simple and predictable, though it can split mid-word or mid-sentence.
+2. **Recursive**: Tries splitting on natural separators in priority order (`\n\n`, `\n`, `. `, ` `) before falling back to character boundaries.
+3. **Sentence**: Segments text at sentence endings (`.`, `!`, `?`, newlines) and packs complete sentences up to your target size budget.
+4. **Heading-Aware**: Tracks Markdown `#`, `##`, and `###` headings and prepends active section breadcrumbs to child chunks so every chunk keeps its document context.
 
-## Local Usage
+## Single vs. Independent Compare Mode
 
-Serve the repository root with any static file server (ES modules require HTTP rather than `file://`):
+- **Single Mode**: Tune one splitting engine, switch between `Tokens` (estimated at ~4 chars/token) and `Chars`, and inspect every chunk's exact character offsets, overlap prefix, and 4-metric telemetry strip.
+- **Compare Mode**: Run **Strategy A** and **Strategy B** side by side on the same document with independent engines, chunk sizes, and overlap sliders (for example, `Recursive (256 / 32)` vs. `Fixed-Size (512 / 64)`).
+
+## 100% Client-Side Privacy
+
+All text splitting, telemetry calculation, and file parsing run locally in your browser. Your documents are never uploaded to a server. If you open a `.pdf` file, `pdfjs-dist` (`4.10.38`) is loaded on demand from jsDelivr CDN and executed locally in the browser.
+
+## Run Locally
+
+Serve the repository root over HTTP (required for ES modules):
 
 ```bash
 npx serve .

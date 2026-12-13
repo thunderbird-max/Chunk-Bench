@@ -35,6 +35,8 @@ const DEFAULT_STATE = {
   unit: 'tokens',
   chunkSize: 256,
   overlap: 32,
+  chunkSizeB: 512,
+  overlapB: 64,
   exportTab: 'js',
 };
 
@@ -71,6 +73,10 @@ const dom = {
   chunkSizeValue: document.getElementById('chunk-size-value'),
   chunkOverlapSlider: document.getElementById('chunk-overlap-slider'),
   chunkOverlapValue: document.getElementById('chunk-overlap-value'),
+  chunkSizeSliderB: document.getElementById('chunk-size-slider-b'),
+  chunkSizeValueB: document.getElementById('chunk-size-value-b'),
+  chunkOverlapSliderB: document.getElementById('chunk-overlap-slider-b'),
+  chunkOverlapValueB: document.getElementById('chunk-overlap-value-b'),
 
   metricTotalChunks: document.getElementById('metric-total-chunks'),
   metricAvgLabel: document.getElementById('metric-avg-label'),
@@ -134,28 +140,52 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function clampParameters() {
+function clampSliderPair(sizeKey, overlapKey) {
   const limits = UNIT_LIMITS[state.unit];
-  state.chunkSize = Math.max(limits.min, Math.min(limits.max, state.chunkSize));
-  const maxOverlap = Math.min(limits.overlapMax, state.chunkSize - 1);
-  state.overlap = Math.max(0, Math.min(maxOverlap, state.overlap));
+  state[sizeKey] = Math.max(limits.min, Math.min(limits.max, state[sizeKey]));
+  const maxOverlap = Math.min(limits.overlapMax, state[sizeKey] - 1);
+  state[overlapKey] = Math.max(0, Math.min(maxOverlap, state[overlapKey]));
+}
+
+function clampParameters() {
+  clampSliderPair('chunkSize', 'overlap');
+  clampSliderPair('chunkSizeB', 'overlapB');
+}
+
+function syncSliderPair(sizeSlider, overlapSlider, sizeValueEl, overlapValueEl, size, overlap) {
+  const limits = UNIT_LIMITS[state.unit];
+  sizeSlider.min = String(limits.min);
+  sizeSlider.max = String(limits.max);
+  sizeSlider.step = String(limits.step);
+  sizeSlider.value = String(size);
+
+  overlapSlider.min = '0';
+  overlapSlider.max = String(Math.min(limits.overlapMax, size - 1));
+  overlapSlider.step = String(limits.overlapStep);
+  overlapSlider.value = String(overlap);
+
+  const suffix = unitSuffix();
+  sizeValueEl.textContent = `${size} ${suffix}`;
+  overlapValueEl.textContent = `${overlap} ${suffix}`;
 }
 
 function syncSliders() {
-  const limits = UNIT_LIMITS[state.unit];
-  dom.chunkSizeSlider.min = String(limits.min);
-  dom.chunkSizeSlider.max = String(limits.max);
-  dom.chunkSizeSlider.step = String(limits.step);
-  dom.chunkSizeSlider.value = String(state.chunkSize);
-
-  dom.chunkOverlapSlider.min = '0';
-  dom.chunkOverlapSlider.max = String(Math.min(limits.overlapMax, state.chunkSize - 1));
-  dom.chunkOverlapSlider.step = String(limits.overlapStep);
-  dom.chunkOverlapSlider.value = String(state.overlap);
-
-  const suffix = unitSuffix();
-  dom.chunkSizeValue.textContent = `${state.chunkSize} ${suffix}`;
-  dom.chunkOverlapValue.textContent = `${state.overlap} ${suffix}`;
+  syncSliderPair(
+    dom.chunkSizeSlider,
+    dom.chunkOverlapSlider,
+    dom.chunkSizeValue,
+    dom.chunkOverlapValue,
+    state.chunkSize,
+    state.overlap
+  );
+  syncSliderPair(
+    dom.chunkSizeSliderB,
+    dom.chunkOverlapSliderB,
+    dom.chunkSizeValueB,
+    dom.chunkOverlapValueB,
+    state.chunkSizeB,
+    state.overlapB
+  );
 }
 
 function renderChunkCards(container, chunks) {
@@ -276,14 +306,14 @@ function render() {
     const chunksB = splitDocument(source.text, {
       engine: state.engineB,
       unit: state.unit,
-      chunkSize: state.chunkSize,
-      overlap: state.overlap,
+      chunkSize: state.chunkSizeB,
+      overlap: state.overlapB,
     });
     const telemetryB = computeTelemetry(chunksB, source.text, state.unit);
 
-    dom.compareTitleA.textContent = `Strategy A: ${ENGINE_LABELS[state.engineA]}`;
+    dom.compareTitleA.textContent = `Strategy A: ${ENGINE_LABELS[state.engineA]} (${state.chunkSize} / ${state.overlap})`;
     dom.compareMetaA.textContent = `${telemetryA.totalChunks} chunks | ${telemetryA.overlapRatio.toFixed(1)}% overlap`;
-    dom.compareTitleB.textContent = `Strategy B: ${ENGINE_LABELS[state.engineB]}`;
+    dom.compareTitleB.textContent = `Strategy B: ${ENGINE_LABELS[state.engineB]} (${state.chunkSizeB} / ${state.overlapB})`;
     dom.compareMetaB.textContent = `${telemetryB.totalChunks} chunks | ${telemetryB.overlapRatio.toFixed(1)}% overlap`;
 
     renderChunkCards(dom.compareListA, chunksA);
@@ -334,6 +364,8 @@ function setUnit(nextUnit) {
   state.unit = nextUnit;
   state.chunkSize = Math.round(state.chunkSize * factor);
   state.overlap = Math.round(state.overlap * factor);
+  state.chunkSizeB = Math.round(state.chunkSizeB * factor);
+  state.overlapB = Math.round(state.overlapB * factor);
   setSegmentedActive(dom.unitButtons, 'unit', nextUnit);
   render();
 }
@@ -573,6 +605,22 @@ function bindEvents() {
     state.overlap = Number(dom.chunkOverlapSlider.value);
     if (state.overlap >= state.chunkSize) {
       state.overlap = Math.max(0, state.chunkSize - 1);
+    }
+    render();
+  });
+
+  dom.chunkSizeSliderB.addEventListener('input', () => {
+    state.chunkSizeB = Number(dom.chunkSizeSliderB.value);
+    if (state.overlapB >= state.chunkSizeB) {
+      state.overlapB = Math.max(0, state.chunkSizeB - 1);
+    }
+    render();
+  });
+
+  dom.chunkOverlapSliderB.addEventListener('input', () => {
+    state.overlapB = Number(dom.chunkOverlapSliderB.value);
+    if (state.overlapB >= state.chunkSizeB) {
+      state.overlapB = Math.max(0, state.chunkSizeB - 1);
     }
     render();
   });
