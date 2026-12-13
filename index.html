@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>chunk-bench — Document Chunking Workbench</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('chunk-bench-theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = saved ? saved === 'dark' : prefersDark;
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <div class="app-frame">
+      <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="mobile-rail-toggle"
+          class="icon-btn mobile-only"
+          type="button"
+          aria-label="Toggle controls"
+          aria-expanded="false"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M2 4h12M2 8h12M2 12h12"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-title">chunk-bench</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="segmented-control segmented-pill" role="tablist" aria-label="View mode">
+          <button
+            type="button"
+            class="segmented-btn is-active"
+            data-mode="single"
+            role="tab"
+            aria-selected="true"
+          >
+            Single
+          </button>
+          <button
+            type="button"
+            class="segmented-btn"
+            data-mode="compare"
+            role="tab"
+            aria-selected="false"
+          >
+            Compare
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button
+          id="theme-toggle"
+          class="icon-btn"
+          type="button"
+          aria-label="Toggle theme"
+          title="Toggle theme"
+        >
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4" />
+            <path
+              d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+            />
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M13.2 9.9A5.5 5.5 0 0 1 6.1 2.8a5.5 5.5 0 1 0 7.1 7.1Z"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+
+        <a
+          class="icon-btn"
+          href="https://github.com/thunderbird-max/Chunk-Bench"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub repository"
+          title="GitHub repository"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              clip-rule="evenodd"
+              d="M8 1.33A6.67 6.67 0 0 0 5.89 14.33c.33.06.45-.14.45-.32v-1.13c-1.85.4-2.24-.89-2.24-.89-.3-.77-.74-.97-.74-.97-.6-.42.05-.41.05-.41.67.05 1.02.69 1.02.69.6 1.02 1.56.73 1.94.56.06-.43.23-.73.42-.9-1.48-.17-3.03-.74-3.03-3.28 0-.73.26-1.32.68-1.79-.07-.17-.3-.85.07-1.77 0 0 .56-.18 1.83.68a6.38 6.38 0 0 1 3.34 0c1.27-.86 1.83-.68 1.83-.68.37.92.14 1.6.07 1.77.42.47.68 1.06.68 1.79 0 2.55-1.56 3.11-3.04 3.27.24.21.45.62.45 1.25v1.85c0 .18.12.39.46.32A6.67 6.67 0 0 0 8 1.33Z"
+            />
+          </svg>
+        </a>
+
+        <button id="export-btn" class="primary-btn pill-btn" type="button">Export</button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <div id="rail-backdrop" class="rail-backdrop" hidden></div>
+
+      <aside id="control-rail" class="control-rail" aria-label="Configuration rail">
+        <section class="rail-section">
+          <div class="section-header">
+            <h2 class="section-title">Document Input</h2>
+            <span id="source-token-count" class="mono-meta">0 tok</span>
+          </div>
+
+          <div class="segmented-control segmented-full" role="tablist" aria-label="Input source">
+            <button
+              type="button"
+              class="segmented-btn is-active"
+              data-input-tab="samples"
+              role="tab"
+              aria-selected="true"
+            >
+              Samples
+            </button>
+            <button
+              type="button"
+              class="segmented-btn"
+              data-input-tab="paste"
+              role="tab"
+              aria-selected="false"
+            >
+              Paste
+            </button>
+            <button
+              type="button"
+              class="segmented-btn"
+              data-input-tab="upload"
+              role="tab"
+              aria-selected="false"
+            >
+              Upload
+            </button>
+          </div>
+
+          <div id="panel-samples" class="input-panel">
+            <div id="sample-list" class="sample-list" role="radiogroup" aria-label="Sample documents"></div>
+          </div>
+
+          <div id="panel-paste" class="input-panel" hidden>
+            <label class="sr-only" for="paste-input">Paste raw document text</label>
+            <textarea
+              id="paste-input"
+              class="textarea-input"
+              rows="7"
+              placeholder="Paste Markdown, technical docs, or plain text..."
+            ></textarea>
+            <div class="paste-meta">
+              <span id="paste-char-count" class="mono-meta">0 chars</span>
+            </div>
+          </div>
+
+          <div id="panel-upload" class="input-panel" hidden>
+            <div id="upload-dropzone" class="dropzone" tabindex="0" role="button">
+              <input id="file-input" type="file" accept=".txt,.md,.pdf" hidden />
+              <span class="dropzone-title">Drop file or click to browse</span>
+              <span class="helper-text">Accepts .txt, .md, .pdf</span>
+            </div>
+            <p id="upload-status" class="helper-text"></p>
+          </div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-header">
+            <h2 class="section-title">Splitting Engine</h2>
+            <span id="strategy-a-badge" class="mono-meta" hidden>Strategy A</span>
+          </div>
+
+          <div id="engine-grid-a" class="engine-grid" role="radiogroup" aria-label="Splitting engine">
+            <button type="button" class="engine-card" data-engine="fixed" aria-checked="false">
+              <span class="engine-name">Fixed-Size</span>
+            </button>
+            <button type="button" class="engine-card is-active" data-engine="recursive" aria-checked="true">
+              <span class="engine-name">Recursive</span>
+            </button>
+            <button type="button" class="engine-card" data-engine="sentence" aria-checked="false">
+              <span class="engine-name">Sentence</span>
+            </button>
+            <button type="button" class="engine-card" data-engine="heading" aria-checked="false">
+              <span class="engine-name">Heading-Aware</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="strategy-b-section" class="rail-section" hidden>
+          <div class="section-header">
+            <h2 class="section-title">Compare Strategy</h2>
+            <span class="mono-meta">Strategy B</span>
+          </div>
+
+          <div id="engine-grid-b" class="engine-grid" role="radiogroup" aria-label="Strategy B splitting engine">
+            <button type="button" class="engine-card is-active" data-engine-b="fixed" aria-checked="true">
+              <span class="engine-name">Fixed-Size</span>
+            </button>
+            <button type="button" class="engine-card" data-engine-b="recursive" aria-checked="false">
+              <span class="engine-name">Recursive</span>
+            </button>
+            <button type="button" class="engine-card" data-engine-b="sentence" aria-checked="false">
+              <span class="engine-name">Sentence</span>
+            </button>
+            <button type="button" class="engine-card" data-engine-b="heading" aria-checked="false">
+              <span class="engine-name">Heading-Aware</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-header">
+            <h2 class="section-title">Parameters</h2>
+            <div class="segmented-control segmented-compact" role="tablist" aria-label="Budget unit">
+              <button
+                type="button"
+                class="segmented-btn is-active"
+                data-unit="tokens"
+                role="tab"
+                aria-selected="true"
+              >
+                Tokens
+              </button>
+              <button
+                type="button"
+                class="segmented-btn"
+                data-unit="chars"
+                role="tab"
+                aria-selected="false"
+              >
+                Chars
+              </button>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label class="slider-label" for="chunk-size-slider">Chunk Size</label>
+              <span id="chunk-size-value" class="slider-readout">256 tok</span>
+            </div>
+            <input
+              id="chunk-size-slider"
+              class="range-slider"
+              type="range"
+              min="32"
+              max="2048"
+              step="16"
+              value="256"
+            />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label class="slider-label" for="chunk-overlap-slider">Chunk Overlap</label>
+              <span id="chunk-overlap-value" class="slider-readout">32 tok</span>
+            </div>
+            <input
+              id="chunk-overlap-slider"
+              class="range-slider"
+              type="range"
+              min="0"
+              max="512"
+              step="8"
+              value="32"
+            />
+          </div>
+        </section>
+      </aside>
+
+      <main id="workspace" class="workspace">
+        <section id="telemetry-strip" class="telemetry-strip" aria-label="Chunk telemetry">
+          <div class="metric-cell">
+            <span class="metric-label">Total Chunks</span>
+            <span id="metric-total-chunks" class="metric-value">0</span>
+          </div>
+          <div class="metric-cell">
+            <span id="metric-avg-label" class="metric-label">Avg Tokens</span>
+            <span id="metric-avg-tokens" class="metric-value">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Min / Max</span>
+            <span id="metric-min-max" class="metric-value">0 / 0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Overlap Overhead</span>
+            <span id="metric-overlap-overhead" class="metric-value">0.0%</span>
+          </div>
+        </section>
+
+        <section class="document-card" aria-label="Document stream">
+          <div class="filename-bar">
+            <div class="filename-meta">
+              <span id="active-filename" class="filename-text">rag_architecture_spec.md</span>
+            </div>
+            <button id="copy-json-btn" class="copy-inline-btn" type="button">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+                <path
+                  d="M3.5 11H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6.5A1.5 1.5 0 0 1 11 3v.5"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span id="copy-json-label">Copy JSON</span>
+            </button>
+          </div>
+
+          <section id="single-canvas" class="chunk-canvas" aria-label="Chunk output">
+            <div id="chunk-list" class="chunk-list"></div>
+          </section>
+
+          <section id="compare-canvas" class="compare-canvas" aria-label="Strategy comparison" hidden>
+            <div id="compare-col-a" class="compare-col">
+              <div class="compare-col-header">
+                <span id="compare-title-a" class="compare-col-title">Strategy A: Recursive</span>
+                <span id="compare-meta-a" class="mono-meta">0 chunks | 0.0% overlap</span>
+              </div>
+              <div id="compare-list-a" class="chunk-list"></div>
+            </div>
+            <div id="compare-col-b" class="compare-col">
+              <div class="compare-col-header">
+                <span id="compare-title-b" class="compare-col-title">Strategy B: Fixed-Size</span>
+                <span id="compare-meta-b" class="mono-meta">0 chunks | 0.0% overlap</span>
+              </div>
+              <div id="compare-list-b" class="chunk-list"></div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+    </div>
+
+    <div id="export-modal" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="export-modal-title" hidden>
+      <div id="export-backdrop" class="modal-backdrop"></div>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="export-modal-title" class="modal-title">Export Splitter &amp; Chunks</h2>
+          <button id="export-close-btn" class="icon-btn" type="button" aria-label="Close modal">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4 4l8 8M12 4l-8 8"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-tabs" role="tablist" aria-label="Export format">
+          <button
+            type="button"
+            class="modal-tab is-active"
+            data-export-tab="js"
+            role="tab"
+            aria-selected="true"
+          >
+            JS / TS
+          </button>
+          <button
+            type="button"
+            class="modal-tab"
+            data-export-tab="python"
+            role="tab"
+            aria-selected="false"
+          >
+            Python
+          </button>
+          <button
+            type="button"
+            class="modal-tab"
+            data-export-tab="json"
+            role="tab"
+            aria-selected="false"
+          >
+            chunks.json
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <pre class="code-preview"><code id="export-code-preview"></code></pre>
+        </div>
+
+        <div class="modal-footer">
+          <span id="export-size-readout" class="mono-meta">0 B</span>
+          <div class="modal-actions">
+            <button id="export-download-btn" class="ghost-btn" type="button">Download</button>
+            <button id="export-copy-btn" class="primary-btn" type="button">Copy Code</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
