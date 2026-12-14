@@ -37,6 +37,7 @@
           type="button"
           aria-label="Toggle controls"
           aria-expanded="false"
+          aria-controls="control-rail"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path
@@ -60,6 +61,7 @@
             data-mode="single"
             role="tab"
             aria-selected="true"
+            aria-controls="single-canvas"
           >
             Single
           </button>
@@ -69,6 +71,7 @@
             data-mode="compare"
             role="tab"
             aria-selected="false"
+            aria-controls="compare-canvas"
           >
             Compare
           </button>
@@ -140,6 +143,7 @@
               data-input-tab="samples"
               role="tab"
               aria-selected="true"
+              aria-controls="panel-samples"
             >
               Samples
             </button>
@@ -149,6 +153,7 @@
               data-input-tab="paste"
               role="tab"
               aria-selected="false"
+              aria-controls="panel-paste"
             >
               Paste
             </button>
@@ -158,16 +163,17 @@
               data-input-tab="upload"
               role="tab"
               aria-selected="false"
+              aria-controls="panel-upload"
             >
               Upload
             </button>
           </div>
 
-          <div id="panel-samples" class="input-panel">
+          <div id="panel-samples" class="input-panel" role="tabpanel">
             <div id="sample-list" class="sample-list" role="radiogroup" aria-label="Sample documents"></div>
           </div>
 
-          <div id="panel-paste" class="input-panel" hidden>
+          <div id="panel-paste" class="input-panel" role="tabpanel" hidden>
             <label class="sr-only" for="paste-input">Paste raw document text</label>
             <textarea
               id="paste-input"
@@ -180,13 +186,13 @@
             </div>
           </div>
 
-          <div id="panel-upload" class="input-panel" hidden>
+          <div id="panel-upload" class="input-panel" role="tabpanel" hidden>
             <div id="upload-dropzone" class="dropzone" tabindex="0" role="button">
               <input id="file-input" type="file" accept=".txt,.md,.pdf" hidden />
               <span class="dropzone-title">Drop file or click to browse</span>
               <span class="helper-text">Accepts .txt, .md, .pdf</span>
             </div>
-            <p id="upload-status" class="helper-text"></p>
+            <p id="upload-status" class="helper-text" role="status" aria-live="polite"></p>
           </div>
         </section>
 
@@ -197,16 +203,16 @@
           </div>
 
           <div id="engine-grid-a" class="engine-grid" role="radiogroup" aria-label="Splitting engine">
-            <button type="button" class="engine-card" data-engine="fixed" aria-checked="false">
+            <button type="button" class="engine-card" data-engine="fixed" role="radio" aria-checked="false">
               <span class="engine-name">Fixed-Size</span>
             </button>
-            <button type="button" class="engine-card is-active" data-engine="recursive" aria-checked="true">
+            <button type="button" class="engine-card is-active" data-engine="recursive" role="radio" aria-checked="true">
               <span class="engine-name">Recursive</span>
             </button>
-            <button type="button" class="engine-card" data-engine="sentence" aria-checked="false">
+            <button type="button" class="engine-card" data-engine="sentence" role="radio" aria-checked="false">
               <span class="engine-name">Sentence</span>
             </button>
-            <button type="button" class="engine-card" data-engine="heading" aria-checked="false">
+            <button type="button" class="engine-card" data-engine="heading" role="radio" aria-checked="false">
               <span class="engine-name">Heading-Aware</span>
             </button>
           </div>
@@ -219,16 +225,16 @@
           </div>
 
           <div id="engine-grid-b" class="engine-grid" role="radiogroup" aria-label="Strategy B splitting engine">
-            <button type="button" class="engine-card is-active" data-engine-b="fixed" aria-checked="true">
+            <button type="button" class="engine-card is-active" data-engine-b="fixed" role="radio" aria-checked="true">
               <span class="engine-name">Fixed-Size</span>
             </button>
-            <button type="button" class="engine-card" data-engine-b="recursive" aria-checked="false">
+            <button type="button" class="engine-card" data-engine-b="recursive" role="radio" aria-checked="false">
               <span class="engine-name">Recursive</span>
             </button>
-            <button type="button" class="engine-card" data-engine-b="sentence" aria-checked="false">
+            <button type="button" class="engine-card" data-engine-b="sentence" role="radio" aria-checked="false">
               <span class="engine-name">Sentence</span>
             </button>
-            <button type="button" class="engine-card" data-engine-b="heading" aria-checked="false">
+            <button type="button" class="engine-card" data-engine-b="heading" role="radio" aria-checked="false">
               <span class="engine-name">Heading-Aware</span>
             </button>
           </div>
@@ -364,11 +370,11 @@
             </button>
           </div>
 
-          <section id="single-canvas" class="chunk-canvas" aria-label="Chunk output">
+          <section id="single-canvas" class="chunk-canvas" role="tabpanel" aria-label="Chunk output">
             <div id="chunk-list" class="chunk-list"></div>
           </section>
 
-          <section id="compare-canvas" class="compare-canvas" aria-label="Strategy comparison" hidden>
+          <section id="compare-canvas" class="compare-canvas" role="tabpanel" aria-label="Strategy comparison" hidden>
             <div id="compare-col-a" class="compare-col">
               <div class="compare-col-header">
                 <span id="compare-title-a" class="compare-col-title">Strategy A: Recursive</span>

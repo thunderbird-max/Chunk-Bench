@@ -43,6 +43,7 @@ const DEFAULT_STATE = {
 const state = { ...DEFAULT_STATE };
 
 const dom = {
+  appFrame: document.querySelector('.app-frame'),
   mobileRailToggle: document.getElementById('mobile-rail-toggle'),
   railBackdrop: document.getElementById('rail-backdrop'),
   controlRail: document.getElementById('control-rail'),
@@ -311,10 +312,11 @@ function render() {
     });
     const telemetryB = computeTelemetry(chunksB, source.text, state.unit);
 
+    const suffix = unitSuffix();
     dom.compareTitleA.textContent = `Strategy A: ${ENGINE_LABELS[state.engineA]} (${state.chunkSize} / ${state.overlap})`;
-    dom.compareMetaA.textContent = `${telemetryA.totalChunks} chunks | ${telemetryA.overlapRatio.toFixed(1)}% overlap`;
+    dom.compareMetaA.textContent = `${telemetryA.totalChunks} chunks | avg ${telemetryA.avgUnitPerChunk} ${suffix} | ${telemetryA.minChunkSize}/${telemetryA.maxChunkSize} | ${telemetryA.overlapRatio.toFixed(1)}% overlap`;
     dom.compareTitleB.textContent = `Strategy B: ${ENGINE_LABELS[state.engineB]} (${state.chunkSizeB} / ${state.overlapB})`;
-    dom.compareMetaB.textContent = `${telemetryB.totalChunks} chunks | ${telemetryB.overlapRatio.toFixed(1)}% overlap`;
+    dom.compareMetaB.textContent = `${telemetryB.totalChunks} chunks | avg ${telemetryB.avgUnitPerChunk} ${suffix} | ${telemetryB.minChunkSize}/${telemetryB.maxChunkSize} | ${telemetryB.overlapRatio.toFixed(1)}% overlap`;
 
     renderChunkCards(dom.compareListA, chunksA);
     renderChunkCards(dom.compareListB, chunksB);
@@ -332,6 +334,7 @@ function setSegmentedActive(buttons, attrName, activeValue) {
     const isMatch = btn.dataset[attrName] === activeValue;
     btn.classList.toggle('is-active', isMatch);
     btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    btn.setAttribute('tabindex', isMatch ? '0' : '-1');
   }
 }
 
@@ -340,6 +343,7 @@ function setEngineActive(buttons, attrName, activeValue) {
     const isMatch = btn.dataset[attrName] === activeValue;
     btn.classList.toggle('is-active', isMatch);
     btn.setAttribute('aria-checked', isMatch ? 'true' : 'false');
+    btn.setAttribute('tabindex', isMatch ? '0' : '-1');
   }
 }
 
@@ -371,15 +375,27 @@ function setUnit(nextUnit) {
 }
 
 function closeMobileDrawer() {
+  const wasOpen = dom.controlRail.classList.contains('is-open');
   dom.controlRail.classList.remove('is-open');
   dom.railBackdrop.hidden = true;
   dom.mobileRailToggle.setAttribute('aria-expanded', 'false');
+  if (wasOpen) {
+    dom.mobileRailToggle.focus();
+  }
 }
 
 function toggleMobileDrawer() {
   const isOpen = dom.controlRail.classList.toggle('is-open');
   dom.railBackdrop.hidden = !isOpen;
   dom.mobileRailToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  if (isOpen) {
+    const firstFocusable = dom.controlRail.querySelector(
+      'button:not([disabled]):not([tabindex="-1"]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    if (firstFocusable) firstFocusable.focus();
+  } else {
+    dom.mobileRailToggle.focus();
+  }
 }
 
 function toggleTheme() {
@@ -435,6 +451,7 @@ function renderExportPreview() {
 function openExportModal() {
   setSegmentedActive(dom.exportTabButtons, 'exportTab', state.exportTab);
   renderExportPreview();
+  if (dom.appFrame) dom.appFrame.inert = true;
   dom.exportModal.hidden = false;
   dom.exportCloseBtn.focus();
 }
@@ -442,6 +459,7 @@ function openExportModal() {
 function closeExportModal() {
   if (dom.exportModal.hidden) return;
   dom.exportModal.hidden = true;
+  if (dom.appFrame) dom.appFrame.inert = false;
   dom.exportBtn.focus();
 }
 
@@ -471,6 +489,7 @@ function downloadExport() {
 
 async function handleFileSelection(file) {
   if (!file) return;
+  dom.uploadStatus.classList.remove('is-error');
   dom.uploadStatus.textContent = `Parsing ${file.name}...`;
   try {
     const result = await parseLocalFile(file);
@@ -479,7 +498,9 @@ async function handleFileSelection(file) {
     dom.uploadStatus.textContent = `Loaded ${result.filename} (${formatBytes(result.size)})`;
     render();
   } catch (err) {
-    dom.uploadStatus.textContent = err instanceof Error ? err.message : 'Failed to parse file.';
+    const message = err instanceof Error ? err.message : 'Failed to parse file.';
+    dom.uploadStatus.classList.add('is-error');
+    dom.uploadStatus.textContent = `Error: ${message}`;
   }
 }
 
@@ -494,6 +515,7 @@ function populateSamples() {
     btn.classList.toggle('is-active', isActive);
     btn.setAttribute('role', 'radio');
     btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+    btn.setAttribute('tabindex', isActive ? '0' : '-1');
 
     const nameEl = document.createElement('span');
     nameEl.className = 'sample-name';
@@ -511,6 +533,7 @@ function populateSamples() {
         const active = item.dataset.sampleId === sample.id;
         item.classList.toggle('is-active', active);
         item.setAttribute('aria-checked', active ? 'true' : 'false');
+        item.setAttribute('tabindex', active ? '0' : '-1');
       }
       render();
     });
@@ -646,6 +669,65 @@ function bindEvents() {
     copyTextWithFeedback(getExportPayload(), dom.exportCopyBtn, 'Copy Code', 'export');
   });
 
+  dom.exportModal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const dialog = dom.exportModal.querySelector('.modal-dialog');
+    if (!dialog) return;
+    const focusable = Array.from(
+      dialog.querySelectorAll(
+        'button:not([disabled]):not([tabindex="-1"]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || !dialog.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  function bindRovingGroup(getItems) {
+    const container = typeof getItems === 'function' ? dom.sampleList : getItems[0]?.parentElement;
+    if (!container) return;
+    container.addEventListener('keydown', (e) => {
+      const items = typeof getItems === 'function' ? getItems() : getItems;
+      if (!items.length) return;
+      const currentIndex = items.indexOf(document.activeElement);
+      if (currentIndex === -1) return;
+
+      let nextIndex = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        nextIndex = (currentIndex + 1) % items.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        nextIndex = (currentIndex - 1 + items.length) % items.length;
+      } else if (e.key === 'Home') {
+        nextIndex = 0;
+      } else if (e.key === 'End') {
+        nextIndex = items.length - 1;
+      }
+
+      if (nextIndex !== -1) {
+        e.preventDefault();
+        items[nextIndex].focus();
+        items[nextIndex].click();
+      }
+    });
+  }
+
+  bindRovingGroup(dom.modeButtons);
+  bindRovingGroup(dom.inputTabButtons);
+  bindRovingGroup(dom.unitButtons);
+  bindRovingGroup(dom.exportTabButtons);
+  bindRovingGroup(dom.engineAButtons);
+  bindRovingGroup(dom.engineBButtons);
+  bindRovingGroup(() => Array.from(dom.sampleList.querySelectorAll('.sample-btn')));
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!dom.exportModal.hidden) {
@@ -657,6 +739,12 @@ function bindEvents() {
   });
 }
 
+setSegmentedActive(dom.modeButtons, 'mode', state.mode);
+setSegmentedActive(dom.inputTabButtons, 'inputTab', state.inputTab);
+setSegmentedActive(dom.unitButtons, 'unit', state.unit);
+setSegmentedActive(dom.exportTabButtons, 'exportTab', state.exportTab);
+setEngineActive(dom.engineAButtons, 'engine', state.engineA);
+setEngineActive(dom.engineBButtons, 'engineB', state.engineB);
 populateSamples();
 bindEvents();
 render();

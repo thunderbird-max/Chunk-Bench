@@ -99,8 +99,8 @@ select:focus-visible,
 textarea:focus-visible,
 a:focus-visible,
 .dropzone:focus-visible {
-  outline: 1px solid var(--border-focus);
-  outline-offset: 1px;
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
 }
 
 /* Top Bar */
@@ -337,11 +337,12 @@ html:not(.dark) .icon-moon {
 
 .section-title {
   margin: 0;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
 }
 
 .mono-meta {
@@ -358,6 +359,11 @@ html:not(.dark) .icon-moon {
   font-size: 11px;
   line-height: 16px;
   color: var(--text-secondary);
+}
+
+.helper-text.is-error {
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 .input-panel {
@@ -526,26 +532,43 @@ html:not(.dark) .icon-moon {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
+  height: 24px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  cursor: pointer;
+}
+
+.range-slider::-webkit-slider-runnable-track {
+  width: 100%;
   height: 4px;
   background: var(--bg-elevated);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-hairline);
-  outline: none;
+}
+
+.range-slider::-moz-range-track {
+  width: 100%;
+  height: 4px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
 }
 
 .range-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
   border-radius: 9999px;
   background: var(--text-primary);
   cursor: pointer;
 }
 
 .range-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border: 0;
   border-radius: 9999px;
   background: var(--text-primary);
@@ -974,11 +997,15 @@ html:not(.dark) .icon-moon {
     bottom: 12px;
     left: 12px;
     z-index: 50;
+    visibility: hidden;
+    pointer-events: none;
     transform: translateX(calc(-100% - 24px));
-    transition: transform var(--transition-base);
+    transition: transform var(--transition-base), visibility var(--transition-base);
   }
 
   .control-rail.is-open {
+    visibility: visible;
+    pointer-events: auto;
     transform: translateX(0);
   }
 
@@ -1011,5 +1038,46 @@ html:not(.dark) .icon-moon {
   .compare-canvas {
     grid-template-columns: 1fr;
     overflow-y: auto;
+  }
+
+  .compare-col {
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  .chunk-row {
+    grid-template-columns: 1fr;
+  }
+
+  .chunk-gutter {
+    padding: var(--space-2) var(--space-3);
+    border-right: 0;
+    border-bottom: 1.5px solid var(--text-primary);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .chunk-gutter-top {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 0 var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .brand-title {
+    display: none;
+  }
+
+  .control-rail {
+    max-width: calc(100vw - 24px);
   }
 }
