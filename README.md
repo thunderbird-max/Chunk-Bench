@@ -36,6 +36,7 @@ Serve the repository root over HTTP (required for ES modules):
 ```bash
 npx serve .
 ```
+Built by [Amogh Bhise](https://amoghbhise.is-a.dev) (Thunderbird).
 
 ## License
 
